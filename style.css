@@ -1154,3 +1154,102 @@ textarea {
     font-size: 12px;
   }
 }
+
+/* Map multi-select filters */
+.multi > summary {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 24px 0 12px;
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid #dfe5ee;
+  background: white;
+  border-radius: 9px;
+}
+.multi > summary::-webkit-details-marker { display: none; }
+.multi > summary > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.multi > summary:hover,
+.multi > summary.chosen,
+.multi[open] > summary {
+  border-color: #8ab4ff;
+  color: var(--blue);
+  background: #f6f9ff;
+}
+.multi > summary:focus-visible {
+  outline: 2px solid #82adfb;
+  outline-offset: 1px;
+}
+.multi[open] { z-index: 3; }
+.multi-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 224px;
+  padding: 10px;
+  border: 1px solid #dfe5ee;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  background: white;
+  color: var(--ink);
+  font-size: 13px;
+}
+#g > .multi-menu { left: auto; right: 0; width: 182px; }
+.multi-head, .multi-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.multi-head { padding: 2px 4px 8px; }
+.multi-clear {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  color: var(--blue);
+}
+.multi-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  max-height: min(280px, 40vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.multi-options label {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.multi-options label:hover { background: #edf4ff; }
+.multi-options input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.multi-footer { padding-top: 9px; justify-content: flex-end; }
+.multi-done {
+  padding: 6px 14px;
+  border-radius: 7px;
+  background: #edf4ff;
+  color: var(--blue);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .multi > summary { padding: 0 17px 0 8px; font-size: 13px; }
+}
+@media (max-width: 358px) {
+  .multi > summary { font-size: 12px; }
+}
