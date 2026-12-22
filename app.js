@@ -245,8 +245,13 @@ function status(rs) {
           : ["", "clock-3", "暂无已核实招聘信息"];
   return `<div class="status ${cls}">${ic(icon, 14)}${esc(txt)}</div>`;
 }
+// The local map is a district overview, not a geocoded hospital map.
+function hospitalLocation(h, label = "查看位置") {
+  const url = "https://uri.amap.com/search?keyword=" + encodeURIComponent(h.n) + "&city=" + encodeURIComponent("上海") + "&view=map&callnative=0";
+  return `<a class="link hospital-location" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(h.a || h.d)}" aria-label="${esc(label + "：" + h.n + "（高德地图，新窗口）")}">${ic("map-pin", 15)}${esc(label)}${ic("arrow-up-right", 13)}</a>`;
+}
 function hospitalCard(h) {
-  return `<article tabindex="0" class="hosp" data-do="hospital" data-id="${h.id}">${art(h)}<div><h3>${esc(h.n)}</h3>${meta(h)}${status(historyFor(h.id))}</div>${star(h.id)}</article>`;
+  return `<article tabindex="0" class="hosp" data-do="hospital" data-id="${h.id}">${art(h)}<div><h3>${esc(h.n)}</h3>${meta(h)}${status(historyFor(h.id))}<div class="status">${hospitalLocation(h)}</div></div>${star(h.id)}</article>`;
 }
 const search = (id, placeholder, v = "") =>
   `<label class="search">${ic("search", 20)}<input type="search" id="${id}" aria-label="${placeholder}" placeholder="${placeholder}" value="${esc(v)}"></label>`;
@@ -644,7 +649,7 @@ function detail(id) {
     "机构详情",
     `
  <div class="flex">${art(h)}<div style="flex:1"><h2>${esc(h.n)}</h2>${meta(h)}</div>${star(id)}</div>
- <div class="sub">${ic("map-pin", 15)} ${esc(h.a || h.d)} ${link("https://uri.amap.com/search?keyword=" + encodeURIComponent(h.n) + "&city=上海", "高德地图")} ${h.also ? "<p>另有院区　" + h.also.join("、") + "</p>" : ""}</div>
+ <div class="sub">${ic("map-pin", 15)} ${esc(h.a || h.d)} ${hospitalLocation(h, "高德地图")} ${h.also ? "<p>另有院区　" + h.also.join("、") + "</p>" : ""}</div>
  <div class="actions">${button("taskFor", ic("calendar-plus") + "添加待办", "primary", id)}${(h.website ? link(h.website, "医院官网") : "") + (h.portal ? link(h.portal, "官方招聘入口") : link(recruitmentLink(h, "招聘公告 官网"), "检索官网招聘"))}${link(recruitmentLink(h, "拟录用人员公示"), "检索录用公示")}</div>
  <h3>当前招聘</h3>
  ${current.length ? current.map(noticeCard).join("") : `<div class="hint"><b>暂未收录可确认的在招公告</b>${info}</div>`}
@@ -1038,6 +1043,8 @@ const actions = {
 document.addEventListener("click", (e) => {
   for (const dropdown of document.querySelectorAll(".multi[open]"))
     if (!dropdown.contains(e.target)) dropdown.open = false;
+  // Let the location link open without also opening its enclosing hospital card.
+  if (e.target.closest("a.hospital-location")) return;
   const el = e.target.closest("[data-do]");
   if (!el || (blockClick && el.closest("#canvas"))) return;
   actions[el.dataset.do]?.(el.dataset.id);
