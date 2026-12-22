@@ -1,5 +1,7 @@
 # 沪医职图
 
+[打开招聘地图](https://lazhucy.github.io/job_seek/) · [企业招聘](https://lazhucy.github.io/job_seek/#jobs) · [招考与公示](https://lazhucy.github.io/job_seek/#exams)
+
 面向上海医疗求职者的静态网站。直接打开 index.html 或在项目目录运行以下命令，再访问 [本地页面](http://localhost:3000/)。
 
 ```sh
@@ -45,7 +47,7 @@ scan.py 的 review 是候选线索，不能直接当作最新可投岗位。仅�
 
 ## GitHub Pages
 
-目标为 [lazhucy/job_seek](https://github.com/lazhucy/job_seek)。首次发布需使用有创建仓库权限的账号建立公开仓库，推送 main 后在 Settings → Pages 选择 Deploy from a branch、main、根目录。后续合并到 main 会更新站点。无需在客户端配置 GitHub 令牌。使用 HTTPS 相对资源路径，发布后测试 /job_seek/ 和 /job_seek/#jobs。
+[线上站点](https://lazhucy.github.io/job_seek/) 从 `gh-pages` 分支根目录发布。请在 `main` 开发。[Publish website](https://github.com/lazhucy/job_seek/actions/workflows/publish.yml) 检查脚本与数据，通过后将 `gh-pages` 快进到相同提交并请求构建。可在 [Actions](https://github.com/lazhucy/job_seek/actions) 查看发布状态。若分支分叉，先核对两边的更改，不要强制覆盖。发布后测试首页及 `/job_seek/#jobs`。
 
 ## 署名
 
