@@ -18,6 +18,30 @@ const hospitals = data("hospitals"),
   sources = data("sources"),
   districts = data("map");
 assert.equal(Object.keys(districts).length, 16);
+const daily = data("daily");
+assert(
+  Number.isFinite(Date.parse(daily.time)) && daily.time.endsWith("+08:00"),
+);
+assert(Object.keys(daily.sources).length > 0);
+for (const [url, result] of Object.entries(daily.sources)) {
+  validUrl(url);
+  assert.equal(typeof result.ok, "boolean");
+  assert(Number.isInteger(result.added) && result.added >= 0);
+  if (result.ok) assert.equal(result.lastOK, daily.time);
+}
+for (const r of [...daily.jobs, ...daily.notices]) {
+  validDate(r.discoveredOn);
+  assert.equal(new URL(r.url).origin, new URL(r.source).origin);
+  assert.equal(new URL(r.url).protocol, "https:");
+  assert(/^auto[a-f0-9]{16}$/.test(r.id));
+}
+for (const info of Object.values(daily.states)) {
+  if (info.checked) validDate(info.checked);
+  if (info.missingSince) validDate(info.missingSince);
+  assert(info.open == null || typeof info.open === "boolean");
+}
+jobs.push(...daily.jobs);
+notices.push(...daily.notices);
 const ids = new Set();
 function validUrl(u) {
   const url = new URL(u);

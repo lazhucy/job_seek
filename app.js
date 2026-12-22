@@ -26,6 +26,16 @@ const link = (url, t = "查看原文") =>
     : "";
 const empty = (t) => `<div class="empty">${t}</div>`;
 const snapshot = "2026-12-22";
+jobs.unshift(...daily.jobs);
+notices.unshift(...daily.notices);
+const displayTime = (s) => s.slice(0, 16).replace("T", " ");
+const scanned = Object.values(daily.sources);
+const scanStatus = () => {
+  const late = Date.now() - Date.parse(daily.time) > 36 * 36e5;
+  const passed = scanned.filter((s) => s.ok).length;
+  const added = scanned.reduce((count, s) => count + s.added, 0);
+  return `<div class="hint" id="scanStatus"><b>${late ? "更新超时 · " : ""}最近采集 ${esc(displayTime(daily.time))} · 成功 ${passed}/${scanned.length}</b>本次新收录 ${added} 条岗位或公告 · ${sources.length - scanned.length} 个来源需手动核对　${link("https://github.com/lazhucy/job_seek/actions/workflows/publish.yml", "运行记录")}</div>`;
+};
 const shanghaiClock = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Shanghai",
 });
@@ -129,11 +139,32 @@ function historyFor(id) {
 const isActive = (r) =>
   r.start && r.start <= today() && r.end >= today() && r.kind !== "公示";
 const isLead = (r) =>
-  r.kind === "待核实" &&
+  (r.kind === "待核实" || (r.source && r.kind === "招考" && !r.end)) &&
   today() >= r.date &&
-  (new Date(today()) - new Date(r.date)) / 864e5 <= 90;
+  (new Date(today()) - new Date(r.date)) / 864e5 <= (r.source ? 30 : 90);
 const available = (j) =>
-  j.date <= today() && (!j.end || j.end >= today()) && !hiddenUrl(j.url);
+  daily.states[j.id]?.open !== false &&
+  j.date <= today() &&
+  (!j.end || j.end >= today()) &&
+  !hiddenUrl(j.url);
+const verified = (j) => {
+  const info = daily.states[j.id];
+  if (!info)
+    return !j.source && new Date(today()) - new Date(snapshot) <= 864e5;
+  return (
+    info.open &&
+    !info.missingSince &&
+    new Date(today()) - new Date(info.checked) <= 864e5
+  );
+};
+const recentJobs = () =>
+  daily.jobs.filter(
+    (j) =>
+      available(j) &&
+      verified(j) &&
+      !j.discovered &&
+      new Date(today()) - new Date(j.date) <= 3 * 864e5,
+  );
 const soon = () =>
   jobs
     .filter(
@@ -206,7 +237,7 @@ function status(rs) {
   const [cls, icon, txt] = active
     ? ["hot", "calendar-days", "报名中 · " + active.end + " 截止"]
     : pending
-      ? ["hot", "clock-3", "招聘公告 · 额满即止，待核实"]
+      ? ["hot", "clock-3", "招聘公告 · 报名状态待核实"]
       : rs[0]?.kind === "公示"
         ? ["event", "file-text", rs[0].date + " · 最新公示"]
         : next
@@ -223,7 +254,17 @@ const select = (id, title, opts, val) =>
   `<label class="select"><select id="${id}" aria-label="${title}" class="${val ? "chosen" : ""}"><option value="">${title}</option>${opts.map((v) => `<option ${v === val ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>${ic("chevron-down", 14)}</label>`;
 const filterTitle = { d: "全部区域", g: "医院等级" };
 const filterName = { d: "区域", g: "等级" };
-const gradeOptions = ["三甲", "三乙", "三级", "二甲", "二乙", "二级", "一级", "其他等级", "等级待核"];
+const gradeOptions = [
+  "三甲",
+  "三乙",
+  "三级",
+  "二甲",
+  "二乙",
+  "二级",
+  "一级",
+  "其他等级",
+  "等级待核",
+];
 const filterLabel = (id) =>
   state[id].length <= 1
     ? state[id][0] || filterTitle[id]
@@ -235,7 +276,10 @@ function syncMulti(id) {
   const summary = el.querySelector("summary");
   summary.querySelector("span").textContent = filterLabel(id);
   summary.title = state[id].join("、") || filterTitle[id];
-  summary.setAttribute("aria-label", filterName[id] + "（可多选）：" + (state[id].join("、") || "不限"));
+  summary.setAttribute(
+    "aria-label",
+    filterName[id] + "（可多选）：" + (state[id].join("、") || "不限"),
+  );
   summary.classList.toggle("chosen", state[id].length > 0);
   for (const input of el.querySelectorAll("input[data-multi]"))
     input.checked = state[id].includes(input.value);
@@ -260,7 +304,10 @@ function filters() {
     search("q", "搜索医院、岗位或地址", state.q) +
     `<div class="filters">${multiSelect("d", allRegions)}${multiSelect("g", gradeOptions)}${select("t", "机构类型", ["公立", "民营", "社区医院", "妇幼机构", "综合医院", "专科医院", "其他机构"], state.t)}</div>`;
   $("updated").innerHTML =
-    ic("database", 14) + snapshot + " 更新 · 数据来源与说明 " + ic("info", 14);
+    ic("database", 14) +
+    displayTime(daily.time) +
+    " 采集 · 数据说明 " +
+    ic("info", 14);
   $("zoom").innerHTML =
     button("in", ic("plus", 20), "", "", "放大") +
     button("out", ic("minus", 20), "", "", "缩小") +
@@ -275,7 +322,8 @@ function match(h) {
     其他机构: "其他",
   }[state.t];
   if (state.t && (type ? h.t !== type : h.o !== state.t)) return false;
-  if (state.g.length && !state.g.some((g) => gradeMatches(h.g, g))) return false;
+  if (state.g.length && !state.g.some((g) => gradeMatches(h.g, g)))
+    return false;
   if (state.mode === "saved" && !saved(h.id)) return false;
   if (
     state.mode === "recent" &&
@@ -293,7 +341,9 @@ function match(h) {
 let visible = [];
 function renderList() {
   const base = hospitals.filter(match);
-  visible = base.filter((h) => !state.d.length || regionsOf(h).some((d) => state.d.includes(d)));
+  visible = base.filter(
+    (h) => !state.d.length || regionsOf(h).some((d) => state.d.includes(d)),
+  );
   state.limit = 35;
   $("mapbar").innerHTML =
     `<div class="seg">${[
@@ -560,7 +610,7 @@ function noticeCard(r) {
   const published = r.url.includes("med66") ? "转载" : "发布";
   return `<article class="card"><div class="row"><div class="tags">${tag(r.area)}${tag(r.kind === "公示" ? "公示" : isActive(r) ? "报名中" : isLead(r) ? "待核实" : "历史" + r.kind, r.kind === "公示" ? "purple" : isActive(r) ? "green" : "blue")}</div><small>${r.date} ${published}</small></div>
  <h3>${esc(r.title)}</h3>
- ${r.kind !== "公示" ? "<small>报名时间　" + (r.start || "起始待核") + " 至 " + (r.end || (r.kind === "待核实" ? "额满即止" : r.desc.includes("至招满") ? "招满为止" : "截止待核")) + "</small>" : ""}
+ ${r.kind !== "公示" ? "<small>报名时间　" + (r.start || "起始待核") + " 至 " + (r.end || (r.kind === "待核实" && !r.source ? "额满即止" : r.desc.includes("至招满") ? "招满为止" : "截止待核")) + "</small>" : ""}
  ${r.desc ? "<p>" + esc(r.desc) + "</p>" : ""}
  <footer>${link(r.url, published === "转载" ? "医学教育网转载" : "查看官方原文")}${taskBtn(r.id, "跟进")}</footer></article>`;
 }
@@ -610,11 +660,23 @@ function detail(id) {
 }
 function jobCard(j) {
   const active = available(j),
-    urgent = soon().includes(j);
-  return `<article class="card"><div class="row"><div class="tags">${tag(j.tag, "blue")}${tag(!active ? "已过截止日" : urgent ? "即将截止" : "核对时可申请", !active ? "" : urgent ? "orange" : "green")}</div>${star(j.id)}</div><h3>${esc(j.title)}</h3><strong>${esc(j.n)} · 上海</strong>
+    urgent = soon().includes(j),
+    info = daily.states[j.id],
+    checked = info?.checked || (j.source ? j.discoveredOn : snapshot),
+    status =
+      j.end && j.end < today()
+        ? "已过截止日"
+        : !active
+          ? "官网未列出"
+          : !verified(j)
+            ? "申请状态待核实"
+            : urgent
+              ? "即将截止"
+              : "核对时可申请";
+  return `<article class="card"><div class="row"><div class="tags">${tag(j.tag, "blue")}${tag(status, !active ? "" : urgent || !verified(j) ? "orange" : "green")}</div>${star(j.id)}</div><h3>${esc(j.title)}</h3><strong>${esc(j.n)} · 上海</strong>
  ${j.title !== j.original ? "<small>" + esc(j.original) + "</small>" : ""}
  <div class="hint">${esc(j.req)}</div><p>${esc(j.desc)}</p>
- <small>${j.date} 发布　${j.end ? j.end + " 截止" : "未注明截止时间"}</small>
+ <small>${j.date} ${j.discovered ? "首次发现" : "发布"}　${j.end ? j.end + " 截止" : "截止时间待核实"}　${esc(checked)} 核对</small>
  <footer>${link(j.url, "职位原文")}${taskBtn(j.id)}</footer></article>`;
 }
 function jobsPage() {
@@ -653,12 +715,22 @@ function sourceCards() {
       )
         return "";
       const off = state.muted.includes(s.url),
-        supported =
-          i >= state.custom.length &&
-          /^(www\.shqp\.gov\.cn|www\.shchildren\.com\.cn|www\.med66\.com|.+\.myworkdayjobs\.com)$/.test(
-            new URL(s.url).hostname,
-          );
-      return `<article class="card"><div class="row"><div class="tags">${tag(s.type, "blue")}${tag(i < state.custom.length ? "自定义" : "内置")}${tag(off ? "已暂停" : supported ? "支持脚本复查" : "手动核对", off ? "" : "green")}</div>${link(s.url, "访问")}</div><h3>${esc(s.name)}</h3><small>${esc(new URL(s.url).hostname)}</small><p>${esc(s.note)}</p>
+        result = i < state.custom.length ? null : daily.sources[s.url];
+      const status = off
+        ? "已暂停"
+        : !result
+          ? "手动核对"
+          : result.ok
+            ? "采集成功"
+            : "采集失败";
+      const detail = !result
+        ? ""
+        : result.ok
+          ? "本次新收录 " + result.added + " 条"
+          : result.lastOK
+            ? "保留旧数据 · 上次成功 " + displayTime(result.lastOK)
+            : "尚未成功，请查看原站";
+      return `<article class="card"><div class="row"><div class="tags">${tag(s.type, "blue")}${tag(i < state.custom.length ? "自定义" : "内置")}${tag(status, off || !result ? "" : result.ok ? "green" : "orange")}</div>${link(s.url, "访问")}</div><h3>${esc(s.name)}</h3><small>${esc(new URL(s.url).hostname)}</small><p>${esc(s.note)}</p><small>${esc(detail)}</small>
  <footer>${button("mute", off ? "恢复关注" : "暂停关注", "link", i)}<div class="actions">${i < state.custom.length ? button("editSource", ic("pencil", 16), "btn", i, "编辑来源") + button("removeSource", ic("trash-2", 16), "btn", i, "删除来源") : ""}${taskBtn("s" + i, "安排复查")}</div></footer></article>`;
     })
     .join("");
@@ -669,12 +741,10 @@ function secondary() {
     savedJobs = jobs.filter((j) => saved(j.id) && !hiddenUrl(j.url));
   const config = {
     jobs: [
-      "企业招聘",
-      "聚焦上海医学事务、女性健康和临床支持。职位于 " +
-        snapshot +
-        " 核对，均需确认最新开放情况和入职条件。",
-      "搜索企业或岗位",
-      ["医学事务", "临床支持"],
+      "企业、高校与航空招聘",
+      "请核实岗位的学历、英语、执业范围及到岗时间。可申请仅代表核对时官网开放申请。",
+      "搜索单位或岗位",
+      ["医学事务", "临床支持", "高校医疗与教学", "航空健康"],
     ],
     exams: [
       "招考与公示",
@@ -685,15 +755,15 @@ function secondary() {
     saved: ["我的关注", "保存在当前浏览器，点击星标可取消关注。", "", []],
     sources: [
       "信息源",
-      "可导出配置给小河运行复查脚本，网页不会自动抓取。自定义网址默认需手动核对。暂停内置来源后隐藏同域名的岗位和公告，机构名录保留。",
+      "每天 19:00（北京时间）计划采集，发布可能延迟。暂停仅在本机隐藏同域名岗位及公告。新增网址可导出给小河接入，接入前需手动核对。",
       "搜索来源或网址",
-      ["政府", "医院", "名录", "企业", "平台", "自定义"],
+      ["政府", "医院", "名录", "企业", "高校", "航空", "平台", "自定义"],
     ],
   }[page];
   const [title, intro, placeholder, opts] = config;
   $("content").innerHTML =
     `<div class="row"><h1>${title}</h1>${page === "sources" ? button("addSource", ic("plus", 17) + "添加来源", "primary") : button("about", ic("info", 15) + "数据说明", "link")}</div>
- <p class="intro">${intro}</p>${placeholder ? `<div class="tools">${search("match", placeholder, state.match)}${select("filter", page === "exams" ? "所有区域" : "全部分类", opts, state.filter)}${page === "sources" ? button("exportSources", ic("download", 16) + "导出配置", "btn") : ""}</div>` : ""}
+ <p class="intro">${intro}</p>${page === "sources" ? scanStatus() : ""}${placeholder ? `<div class="tools">${search("match", placeholder, state.match)}${select("filter", page === "exams" ? "所有区域" : "全部分类", opts, state.filter)}${page === "sources" ? button("exportSources", ic("download", 16) + "导出配置", "btn") : ""}</div>` : ""}
  ${page === "exams" ? '<div class="tools">' + select("kind", "招考与公示", ["招考", "公示", "招聘"], state.kind) + select("year", "全部年份", [...new Set(notices.map((n) => n.date.slice(0, 4)))].sort().reverse(), state.year) + "</div>" : ""}
  <div id="results"></div>`;
   if (page === "saved")
@@ -709,6 +779,7 @@ function results() {
       .filter(
         (r) =>
           (!r.hospital ||
+            r.source ||
             r.kind === "公示" ||
             state.kind === "招聘" ||
             state.match) &&
@@ -810,7 +881,7 @@ function reminder() {
   const relevant = records().filter((r) => isActive(r) || isLead(r));
   modal(
     "近期提醒",
-    `<h3>未来 14 天截止的企业岗位</h3>${soon().map(jobCard).join("") || empty("暂无即将截止的已收录岗位")}
+    `${recentJobs().length ? "<h3>近三天发布 · 已核实申请入口</h3>" + recentJobs().map(jobCard).join("") : ""}<h3>未来 14 天截止的岗位</h3>${soon().map(jobCard).join("") || empty("暂无即将截止的已收录岗位")}
  <h3>医院报名与待核实公告</h3>${relevant.map(noticeCard).join("") || empty("暂无近期公告")}
  <h3>关注机构的近期待办建议</h3>${
    hospitals
@@ -828,11 +899,11 @@ function reminder() {
 function about() {
   modal(
     "数据来源与说明",
-    `<div class="hint"><b>数据快照 · ${snapshot}</b>共 ${hospitals.length} 条机构及院区记录，其中 ${hospitals.filter((h) => h.t === "社区").length} 条社区机构。已关联 ${new Set(notices.map((r) => r.hospital).filter(Boolean)).size} 家机构的招聘或公示。</div>
+    `<div class="hint"><b>机构名录 · ${snapshot}</b>共 ${hospitals.length} 条机构及院区记录，其中 ${hospitals.filter((h) => h.t === "社区").length} 条社区机构。已关联 ${new Set(notices.map((r) => r.hospital).filter(Boolean)).size} 家机构的招聘或公示。</div>
  <h3>覆盖范围</h3><p>上海 16 区。目录来自 39 就医助手、家庭医生在线和部分官方简章，包含历史名称与分院。未与医疗机构执业登记名册完整比对，不能作为全市医院总数。部分等级和性质可能过时。</p>
  <p>分区按目录地址及部分跨区院区统计。多区机构可重复计入各区，全市列表按记录去重。地图为区域示意，数字位置不代表院址。三级、二级、一级筛选包含相应甲乙等。社区和民营是独立于等级的分类。</p>
  <h3>公告与预测</h3><p>招聘与公示取近三年公开资料，按来源区分官网和转载，未收录不等于没有招聘。公示只汇总到单位。层级不同的公告请以原文为准。预测采用历年同月，只有一个样本时也仅作复查提示。</p>
- <p>本页为静态快照，不自动联网刷新。岗位截止及可投状态以官网为准。关注、待办及来源设置保存在本机。</p>
+ <p>招聘信息每天 19:00（北京时间）计划采集，覆盖范围和最近结果见信息源。岗位截止及可投状态以官网为准。关注、待办及来源设置保存在本机。</p>
  ${button("goSources", "管理信息源", "primary")}`,
     "about",
   );
