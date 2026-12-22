@@ -246,9 +246,16 @@ function status(rs) {
   return `<div class="status ${cls}">${ic(icon, 14)}${esc(txt)}</div>`;
 }
 // The local map is a district overview, not a geocoded hospital map.
-function hospitalLocation(h, label = "查看位置") {
-  const url = "https://uri.amap.com/search?keyword=" + encodeURIComponent(h.n) + "&city=" + encodeURIComponent("上海") + "&view=map&callnative=0";
-  return `<a class="link hospital-location" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(h.a || h.d)}" aria-label="${esc(label + "：" + h.n + "（高德地图，新窗口）")}">${ic("map-pin", 15)}${esc(label)}${ic("arrow-up-right", 13)}</a>`;
+function hospitalMapLink(h, label, campus) {
+  const keyword = campus ? h.n + " " + campus.label + " " + campus.address : h.n;
+  const url = "https://uri.amap.com/search?keyword=" + encodeURIComponent(keyword) + "&city=" + encodeURIComponent("上海") + "&view=map&callnative=0";
+  return `<a class="link hospital-location" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(campus?.address || h.a || h.d)}" aria-label="${esc(label + "：" + keyword + "（高德地图，新窗口）")}">${ic("map-pin", 15)}${esc(label)}${ic("arrow-up-right", 13)}</a>`;
+}
+function hospitalLocation(h, label = "查看位置", showSources = false) {
+  if (!h.campuses?.length) return hospitalMapLink(h, label);
+  const campuses = [...h.campuses].sort((a, b) => Number(state.d.includes(b.district)) - Number(state.d.includes(a.district)));
+  const options = campuses.map(c => `<div style="margin-top:8px;line-height:1.6">${hospitalMapLink(h, c.label, c)}<div>${esc(c.address)}${c.note ? " · " + esc(c.note) : ""}</div>${showSources ? link(c.source, "地址来源") : ""}</div>`).join("");
+  return `<details class="hospital-location-group"${showSources ? " open" : ""}><summary class="link" style="cursor:pointer">${ic("map-pin", 15)}${esc(label)}（${campuses.length}个院区）${ic("chevron-down", 14)}</summary>${h.campusNote ? "<div style=\"margin-top:6px\">" + esc(h.campusNote) + "</div>" : ""}${options}</details>`;
 }
 function hospitalCard(h) {
   return `<article tabindex="0" class="hosp" data-do="hospital" data-id="${h.id}">${art(h)}<div><h3>${esc(h.n)}</h3>${meta(h)}${status(historyFor(h.id))}<div class="status">${hospitalLocation(h)}</div></div>${star(h.id)}</article>`;
@@ -339,7 +346,7 @@ function match(h) {
   const q = state.q.trim().toLowerCase();
   return (
     !q ||
-    [h.n, h.alias, h.a, ...regionsOf(h)].join(" ").toLowerCase().includes(q) ||
+    [h.n, h.alias, h.a, ...(h.campuses || []).flatMap(c => [c.label, c.address]), ...regionsOf(h)].join(" ").toLowerCase().includes(q) ||
     historyFor(h.id).some((r) => (r.title + r.desc).toLowerCase().includes(q))
   );
 }
@@ -649,7 +656,7 @@ function detail(id) {
     "机构详情",
     `
  <div class="flex">${art(h)}<div style="flex:1"><h2>${esc(h.n)}</h2>${meta(h)}</div>${star(id)}</div>
- <div class="sub">${ic("map-pin", 15)} ${esc(h.a || h.d)} ${hospitalLocation(h, "高德地图")} ${h.also ? "<p>另有院区　" + h.also.join("、") + "</p>" : ""}</div>
+ <div class="sub">${h.campuses?.length ? hospitalLocation(h, "查看各院区位置", true) : `${ic("map-pin", 15)} ${esc(h.a || h.d)} ${hospitalLocation(h, "高德地图")} ${h.also ? "<p>另有院区　" + h.also.join("、") + "</p>" : ""}`}</div>
  <div class="actions">${button("taskFor", ic("calendar-plus") + "添加待办", "primary", id)}${(h.website ? link(h.website, "医院官网") : "") + (h.portal ? link(h.portal, "官方招聘入口") : link(recruitmentLink(h, "招聘公告 官网"), "检索官网招聘"))}${link(recruitmentLink(h, "拟录用人员公示"), "检索录用公示")}</div>
  <h3>当前招聘</h3>
  ${current.length ? current.map(noticeCard).join("") : `<div class="hint"><b>暂未收录可确认的在招公告</b>${info}</div>`}
@@ -1044,7 +1051,7 @@ document.addEventListener("click", (e) => {
   for (const dropdown of document.querySelectorAll(".multi[open]"))
     if (!dropdown.contains(e.target)) dropdown.open = false;
   // Let the location link open without also opening its enclosing hospital card.
-  if (e.target.closest("a.hospital-location")) return;
+  if (e.target.closest("a.hospital-location, .hospital-location-group")) return;
   const el = e.target.closest("[data-do]");
   if (!el || (blockClick && el.closest("#canvas"))) return;
   actions[el.dataset.do]?.(el.dataset.id);
