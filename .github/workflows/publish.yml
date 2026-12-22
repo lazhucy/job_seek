@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Validate site and data
@@ -29,8 +29,24 @@ jobs:
           test -s index.html && test -s assets/shanghai.webp
       - name: Fast-forward the Pages branch
         run: git push origin HEAD:refs/heads/gh-pages
-      # Pushes using GITHUB_TOKEN do not automatically start Pages builds.
-      - name: Request the Pages build
+      - name: Verify GitHub Pages deployment
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/pages/builds"
+          for attempt in {1..32}; do
+            sleep 5
+            read -r revision state < <(gh api "$endpoint/latest" --jq '[.commit,.status] | @tsv')
+            if [[ "$revision" == "$GITHUB_SHA" ]]; then
+              echo "Pages status: $state"
+              case "$state" in
+                built) exit 0 ;;
+                errored) exit 1 ;;
+              esac
+            elif [[ "$attempt" == 3 ]]; then
+              # Some repositories require an explicit build after a bot push.
+              gh api --method POST "$endpoint"
+            fi
+          done
+          echo "::error::Timed out waiting for Pages to publish $GITHUB_SHA"
+          exit 1
