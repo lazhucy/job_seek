@@ -45,8 +45,8 @@ const pages = [
 const state = {
   page: "map",
   q: "",
-  d: "",
-  g: "",
+  d: [],
+  g: [],
   t: "",
   mode: "all",
   limit: 35,
@@ -196,7 +196,8 @@ function art(h) {
   return `<svg class="art" viewBox="0 0 59 59" aria-hidden="true"><rect width="59" height="59" rx="14" fill="${p}"/><path fill="${b}" d="M9 49V${20 + k}H50V49Z"/><path d="M8 ${20 + k}h43v3H8z" fill="${c}"/><path fill="white" d="M21 49V12h17v37"/><path fill="${c}" d="M20 10h19v4H20zM25 39h9v10h-9z"/><path stroke="${d}" stroke-width="1.6" d="M7 49h45"/><path d="M29.5 17v10M24.5 22h10" stroke="${k === 0 ? "#f37275" : c}" stroke-width="3.4"/>${windows}<path d="M29.5 40v8" stroke="white"/><path d="M9 49v-6m41 6v-6" stroke="${d}" stroke-width="1.6"/><g fill="${c}"><ellipse cx="9" cy="41" rx="3.2" ry="5.4"/><ellipse cx="50" cy="42" rx="3.2" ry="4.5"/></g></svg>`;
 }
 function meta(h) {
-  return `<div class="tags">${tag(h.g || "等级待核", h.g.startsWith("三") ? "blue" : h.g.startsWith("二") ? "purple" : "")}${h.t === "社区" ? tag("社区", "green") : ""}${h.o ? tag(h.o, h.o === "民营" ? "orange" : "") : ""}${tag(state.d && regionsOf(h).includes(state.d) ? state.d : h.d)}</div>`;
+  const selected = regionsOf(h).filter((d) => state.d.includes(d));
+  return `<div class="tags">${tag(h.g || "等级待核", h.g.startsWith("三") ? "blue" : h.g.startsWith("二") ? "purple" : "")}${h.t === "社区" ? tag("社区", "green") : ""}${h.o ? tag(h.o, h.o === "民营" ? "orange" : "") : ""}${[...new Set(selected.length ? selected : [h.d])].map((d) => tag(d)).join("")}</div>`;
 }
 function status(rs) {
   const active = rs.find(isActive),
@@ -220,10 +221,44 @@ const search = (id, placeholder, v = "") =>
   `<label class="search">${ic("search", 20)}<input type="search" id="${id}" aria-label="${placeholder}" placeholder="${placeholder}" value="${esc(v)}"></label>`;
 const select = (id, title, opts, val) =>
   `<label class="select"><select id="${id}" aria-label="${title}" class="${val ? "chosen" : ""}"><option value="">${title}</option>${opts.map((v) => `<option ${v === val ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>${ic("chevron-down", 14)}</label>`;
+const filterTitle = { d: "全部区域", g: "医院等级" };
+const filterName = { d: "区域", g: "等级" };
+const gradeOptions = ["三甲", "三乙", "三级", "二甲", "二乙", "二级", "一级", "其他等级", "等级待核"];
+const filterLabel = (id) =>
+  state[id].length <= 1
+    ? state[id][0] || filterTitle[id]
+    : filterName[id] + " · " + state[id].length + "项";
+const multiSelect = (id, opts) =>
+  `<details class="select multi" id="${id}"><summary class="${state[id].length ? "chosen" : ""}" title="${esc(state[id].join("、") || filterTitle[id])}" aria-label="${filterName[id]}（可多选）：${esc(state[id].join("、") || "不限")}"><span>${esc(filterLabel(id))}</span>${ic("chevron-down", 14)}</summary><div class="multi-menu"><div class="multi-head"><b>${filterName[id]}（可多选）</b>${button("multiClear", "不限", "multi-clear", id)}</div><div class="multi-options">${opts.map((v) => `<label><input type="checkbox" data-multi="${id}" value="${esc(v)}" ${state[id].includes(v) ? "checked" : ""}><span>${esc(v)}</span></label>`).join("")}</div><div class="multi-footer">${button("multiDone", "完成", "multi-done", id)}</div></div></details>`;
+function syncMulti(id) {
+  const el = $(id);
+  const summary = el.querySelector("summary");
+  summary.querySelector("span").textContent = filterLabel(id);
+  summary.title = state[id].join("、") || filterTitle[id];
+  summary.setAttribute("aria-label", filterName[id] + "（可多选）：" + (state[id].join("、") || "不限"));
+  summary.classList.toggle("chosen", state[id].length > 0);
+  for (const input of el.querySelectorAll("input[data-multi]"))
+    input.checked = state[id].includes(input.value);
+}
+function toggleMulti(id, value, checked = !state[id].includes(value)) {
+  state[id] = checked
+    ? [...new Set([...state[id], value])]
+    : state[id].filter((x) => x !== value);
+  syncMulti(id);
+  renderList();
+}
+const gradeMatches = (grade, selected) =>
+  selected === "等级待核"
+    ? !grade
+    : selected === "其他等级"
+      ? !!grade && !["三甲", "三乙", "二甲", "二乙"].includes(grade)
+      : selected.endsWith("级")
+        ? grade.startsWith(selected[0])
+        : grade === selected;
 function filters() {
   $("filters").innerHTML =
     search("q", "搜索医院、岗位或地址", state.q) +
-    `<div class="filters">${select("d", "全部区域", allRegions, state.d)}${select("g", "医院等级", ["三甲", "三乙", "三级", "二甲", "二乙", "二级", "一级", "其他等级", "等级待核"], state.g)}${select("t", "机构类型", ["公立", "民营", "社区医院", "妇幼机构", "综合医院", "专科医院", "其他机构"], state.t)}</div>`;
+    `<div class="filters">${multiSelect("d", allRegions)}${multiSelect("g", gradeOptions)}${select("t", "机构类型", ["公立", "民营", "社区医院", "妇幼机构", "综合医院", "专科医院", "其他机构"], state.t)}</div>`;
   $("updated").innerHTML =
     ic("database", 14) + snapshot + " 更新 · 数据来源与说明 " + ic("info", 14);
   $("zoom").innerHTML =
@@ -240,17 +275,7 @@ function match(h) {
     其他机构: "其他",
   }[state.t];
   if (state.t && (type ? h.t !== type : h.o !== state.t)) return false;
-  if (
-    state.g &&
-    !(state.g === "等级待核"
-      ? !h.g
-      : state.g === "其他等级"
-        ? !!h.g && !["三甲", "三乙", "二甲", "二乙"].includes(h.g)
-        : state.g.endsWith("级")
-          ? h.g.startsWith(state.g[0])
-          : h.g === state.g)
-  )
-    return false;
+  if (state.g.length && !state.g.some((g) => gradeMatches(h.g, g))) return false;
   if (state.mode === "saved" && !saved(h.id)) return false;
   if (
     state.mode === "recent" &&
@@ -268,7 +293,7 @@ function match(h) {
 let visible = [];
 function renderList() {
   const base = hospitals.filter(match);
-  visible = base.filter((h) => !state.d || regionsOf(h).includes(state.d));
+  visible = base.filter((h) => !state.d.length || regionsOf(h).some((d) => state.d.includes(d)));
   state.limit = 35;
   $("mapbar").innerHTML =
     `<div class="seg">${[
@@ -288,7 +313,7 @@ function renderList() {
         (soon().length ? "<b>" + soon().length + "</b>" : ""),
     );
   $("summary").innerHTML =
-    `<strong>${state.d || "医院列表"}</strong><b>${visible.length}</b>` +
+    `<strong>${state.d.length > 1 ? state.d.length + " 个区域" : state.d[0] || "医院列表"}</strong><b>${visible.length}</b>` +
     button("clear", ic("rotate-ccw", 14) + "重置筛选");
   $("list").innerHTML =
     visible.slice(0, state.limit).map(hospitalCard).join("") ||
@@ -305,15 +330,17 @@ function renderList() {
       button(
         "district",
         `<b>${counts[d]}</b><span>${d}</span>`,
-        "pin" + (state.d === d ? " on" : "") + (counts[d] ? "" : " dim"),
+        "pin" + (state.d.includes(d) ? " on" : "") + (counts[d] ? "" : " dim"),
         d,
         `${d} · ${counts[d]} 条`,
       ),
     )
     .join("");
+  for (const pin of $("markers").children)
+    pin.setAttribute("aria-pressed", String(state.d.includes(pin.dataset.id)));
   document
     .querySelectorAll("#regions path")
-    .forEach((p) => p.classList.toggle("on", p.dataset.id === state.d));
+    .forEach((p) => p.classList.toggle("on", state.d.includes(p.dataset.id)));
   $("mobileSwitch").innerHTML = $("mapPage").classList.contains("showMap")
     ? ic("list") + "查看列表 · " + visible.length
     : ic("map") + "查看地图";
@@ -836,10 +863,8 @@ function route() {
   window.scrollTo(0, 0);
 }
 function changeDistrict(id) {
-  state.d = state.d === id ? "" : id;
-  if (mobile()) $("mapPage").classList.remove("showMap");
-  filters();
-  renderList();
+  // Stay on the map so several districts can be toggled without switching views.
+  toggleMulti("d", id);
 }
 function exportSources() {
   const blob = new Blob(
@@ -873,7 +898,7 @@ const actions = {
     location.hash = "sources";
   },
   clear: () => {
-    Object.assign(state, { q: "", d: "", g: "", t: "", mode: "all" });
+    Object.assign(state, { q: "", d: [], g: [], t: "", mode: "all" });
     filters();
     renderList();
     home();
@@ -883,6 +908,15 @@ const actions = {
     renderList();
   },
   district: changeDistrict,
+  multiClear: (id) => {
+    state[id] = [];
+    syncMulti(id);
+    renderList();
+  },
+  multiDone: (id) => {
+    $(id).open = false;
+    $(id).querySelector("summary").focus();
+  },
   in: () => zoom(1.3),
   out: () => zoom(1 / 1.3),
   home,
@@ -931,11 +965,19 @@ const actions = {
   },
 };
 document.addEventListener("click", (e) => {
+  for (const dropdown of document.querySelectorAll(".multi[open]"))
+    if (!dropdown.contains(e.target)) dropdown.open = false;
   const el = e.target.closest("[data-do]");
   if (!el || (blockClick && el.closest("#canvas"))) return;
   actions[el.dataset.do]?.(el.dataset.id);
 });
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    for (const dropdown of document.querySelectorAll(".multi[open]")) {
+      dropdown.open = false;
+      dropdown.querySelector("summary").focus();
+    }
+  }
   if (e.target.matches(".hosp") && ["Enter", " "].includes(e.key)) {
     e.preventDefault();
     detail(e.target.dataset.id);
@@ -954,7 +996,8 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("change", (e) => {
   const { id, value, dataset } = e.target;
-  if (["g", "t", "d"].includes(id)) {
+  if (dataset.multi) toggleMulti(dataset.multi, value, e.target.checked);
+  if (id === "t") {
     state[id] = value;
     e.target.classList.toggle("chosen", !!value);
     renderList();
