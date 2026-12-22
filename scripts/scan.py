@@ -35,12 +35,14 @@ def base_title(title):
 def scan(entries, known, today):
     tasks = {}
     results = {}
-    with cf.ThreadPoolExecutor(4) as pool:
+    # Keep requests to the shared Workday platform sequential.
+    with cf.ThreadPoolExecutor(4) as pool, cf.ThreadPoolExecutor(1) as workday_pool:
         for name, url, *_ in entries:
             kind = collect.source_kind(url)
             if not kind:
                 continue
-            tasks[pool.submit(getattr(collect, kind), name, url, today, known)] = (
+            executor = workday_pool if kind == "workday" else pool
+            tasks[executor.submit(getattr(collect, kind), name, url, today, known)] = (
                 name,
                 url,
             )
@@ -60,9 +62,11 @@ def scan(entries, known, today):
                 results[url] = rows
                 print(name, len(rows), "条待比对", file=sys.stderr, flush=True)
             except Exception as e:
-                print(
-                    name, type(e).__name__, "未能完整核对", file=sys.stderr, flush=True
-                )
+                response = getattr(e, "response", None)
+                reason = type(e).__name__
+                if response is not None:
+                    reason = f"{response.request.method} HTTP {response.status_code}"
+                print(name, reason, "未能完整核对", file=sys.stderr, flush=True)
                 results[url] = None
     return results
 

@@ -4,6 +4,7 @@ from datetime import date, timedelta
 import os
 import re
 import shutil
+import time
 from urllib.parse import urljoin, urlsplit
 
 import requests
@@ -98,11 +99,13 @@ def get_session():
     session = requests.Session()
     retry = Retry(
         total=2,
-        backoff_factor=1,
-        status_forcelist=(502, 503, 504),
+        backoff_factor=3,
+        status_forcelist=(429, 500, 502, 503, 504),
+        raise_on_status=False,
         allowed_methods={"GET", "POST"},
     )
     session.mount("https://", HTTPAdapter(max_retries=retry))
+    session.headers["Accept-Language"] = "zh-CN,zh;q=0.9,en;q=0.8"
     return session
 
 
@@ -224,6 +227,7 @@ def workday(name, home, today, known):
     results = []
     with get_session() as session:
         for offset in range(0, 300, 20):
+            time.sleep(1)
             data = load(
                 session,
                 api + "/jobs",
@@ -239,6 +243,7 @@ def workday(name, home, today, known):
                     continue
                 if home + path not in known and not suitable(title, ""):
                     continue
+                time.sleep(1)
                 response = load(session, api + path).json()
                 job = response["jobPostingInfo"]
                 url = check_url(home, job["externalUrl"])
@@ -398,9 +403,8 @@ def browse(home, today):
         with p.chromium.launch(
             executable_path=binary, proxy={"server": proxy} if proxy else None
         ) as b:
-            page = b.new_page()
+            page = b.new_page(locale="zh-CN", timezone_id="Asia/Shanghai")
             page.set_default_timeout(35000)
-            page.goto(home, wait_until="domcontentloaded", timeout=40000)
             page.route(
                 "**/*",
                 lambda route: (
@@ -409,6 +413,7 @@ def browse(home, today):
                     else route.continue_()
                 ),
             )
+            page.goto(home, wait_until="domcontentloaded", timeout=40000)
             if urlsplit(home).hostname == "job.ceair.com":
                 return air(page, home, today)
             return zhiye(page, home, today)
