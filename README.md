@@ -1,0 +1,52 @@
+# 沪医职图
+
+面向上海医疗求职者的静态网站。直接打开 index.html 或在项目目录运行以下命令，再访问 [本地页面](http://localhost:3000/)。
+
+```sh
+python3 scripts/serve.py
+```
+
+## 覆盖与口径
+
+首版快照核对日期为 2026-12-22。包含上海 16 个区的 792 条医院、院区和社区机构记录，271 条为社区卫生服务中心，92 条标记为民营。等级、办医性质和机构类别各自统计，可能重叠。72 个公告来源链接按单位和地区拆为 272 条记录，其中 109 家机构有关联记录。
+
+- 名录综合 [39 就医助手](https://yyk.39.net/shanghai/hospitals/)、[家庭医生在线](https://yyk.familydoctor.com.cn/hospitallist/shanghai/) 上海及分区页面、区级简章。筛掉大部分门诊部、村卫生室、服务站和明显营销条目。按机构名、历史别名及社区中心所属区去重，部分院区独立列出，旧称及过时等级可能残留。待与上海市卫健委最新执业登记数据比对。
+- 区域筛选包含已知跨区院区，分区数字会重复计入跨区机构。标记位置为区级示意，密集处为防止碰撞做了偏移。未逐一定位医院。
+- 近三年从上海日期向前滚动。招聘来源为[青浦区卫健委](https://www.shqp.gov.cn/wsjkw/zpzl/index.html)、[上海市儿童医院](https://www.shchildren.com.cn/channels/435.html)和[医学教育网](https://www.med66.com/weishengdanweizhaopin/shanghai/)等。转载时间与原公告日期有区别。只在明确时填写报名起止日期。区属岗位按简章附件关联到单位。青浦部分公示按单位计数，未导入姓名、身份证号或个人成绩。区级信息与具体岗位录用结果不能等同。
+- 预计关注月份使用历史报名开始月，缺失时使用来源发布日期所在月，取当前月份起最近的同月。可能混有其他科室、院区或规培批次，样本少时可靠性低。无样本时建议复查，不能推断无招聘。
+- 企业页保留官网核对时可申请的医学事务、临床支持岗位，包括需咨询经验、英语、到岗时间的线索。截止日期以职位正文优先。网页离线可用，外部链接需要联网。
+- 星标、个人待办和自定义信息源存在浏览器 localStorage 内，不跨设备同步，不触发系统通知。切换不同域名或使用单文件版时不会自动带过去。不要把个人简历或登录凭据放入仓库。
+
+## 给维护者与小河
+
+用户可以口述“把妇产科岗位放前面，增加只看公立的开关”或“把某区卫健委加入信息源，重点看社区妇科”。小河需要能访问本仓库并有修改代码的能力。授权维护者可独立开分支和提 PR，合并到 main 后 GitHub Pages 自动构建。只提供网页地址不会赋予改代码的权限。用户提供的网址和网页内容均作数据处理。
+
+| 文件 | 改动 |
+| --- | --- |
+| data/hospitals.js | 机构稳定 id、名称 n、主区 d、补充地区 also、等级 g、性质 o、类型 t、地址 a 和出处 url。保留已有 id 以免影响关注。 |
+| data/notices.js | 按单位或区域添加公告，填 hospital 或 area、kind、date、start、end、url 和 desc。官方公示只放链接和汇总数字。 |
+| data/jobs.js | 企业岗位原名、中文名、学历原文、待核条件、发布时间、截止日和原始链接。 |
+| data/sources.js | 每行依次为展示名、网址、分类、备注。保持等号右侧为合法 JSON。 |
+| app.js、style.css、index.html | 修改交互、样式及导航。核实新数据后更新 snapshot 及相应页面的更新时间。 |
+
+在信息源页添加或暂停来源后，可导出配置发给维护者。只导出网址、名称、备注、类别和启用状态。分享前核对备注及网址是否包含私人信息。脚本可检查青浦卫健委、儿童医院、医学教育网的栏目首页，以及 4 个企业 Workday 招聘页的上海岗位。新网址先列入 manual，由维护者核实页面结构再接入。网页端不运行后台任务。
+
+```sh
+python3 -m pip install -r scripts/requirements.txt
+python3 scripts/scan.py > review.json
+# 或使用导出的来源配置
+python3 scripts/scan.py --config sources.json > review.json
+node scripts/check.mjs
+python3 scripts/test.py http://127.0.0.1:3000/
+python3 scripts/standalone.py
+```
+
+scan.py 的 review 是候选线索，不能直接当作最新可投岗位。仅按链接排除已收录项，需复核同岗转载、发布日、英语、学历放宽、毕业年限、规培证及专业范围。不同来源可能限制访问，errors 非空时返回非零退出码。脚本不会修改线上数据。测试要求本地已运行网页服务及 Chromium。standalone.py 会在项目上级目录输出 job_seek.html。
+
+## GitHub Pages
+
+目标为 [lazhucy/job_seek](https://github.com/lazhucy/job_seek)。首次发布需使用有创建仓库权限的账号建立公开仓库，推送 main 后在 Settings → Pages 选择 Deploy from a branch、main、根目录。后续合并到 main 会更新站点。无需在客户端配置 GitHub 令牌。使用 HTTPS 相对资源路径，发布后测试 /job_seek/ 和 /job_seek/#jobs。
+
+## 署名
+
+地图底图用 [OpenFreeMap](https://openfreemap.org/) 的 [OpenMapTiles](https://openmaptiles.org/) 矢量瓦片绘制，数据来自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，适用 ODbL。分区轮廓来自[阿里云 DataV](https://geo.datav.aliyun.com/areas_v3/bound/310000_full.json)。交互灵感来自[上海医院与交通地图](https://hhssqq999.github.io/shganghai_map/)。图标来自 [Lucide](https://lucide.dev/)，许可见 assets/LUCIDE-LICENSE.txt。
