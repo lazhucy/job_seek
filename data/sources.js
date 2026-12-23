@@ -1,6 +1,8 @@
 // 名称、公开入口、类型、核对范围
 const sources = [
  ["青浦区卫健委 · 招聘专栏","https://www.shqp.gov.cn/wsjkw/zpzl/index.html","政府","区属招聘、岗位简章、录用公示"],
+ ["浦东新区 · 公示公告","https://ggzp.pudong.gov.cn/UserCenter/RecruitmentList","政府","区属住院医师、卫生专业技术岗位公告及附件，需手动核对"],
+ ["奉贤区人社局 · 通知公告","https://www.fengxian.gov.cn/rsj/tzgg/index.html","政府","区卫健系统事业单位招聘公告及岗位表，需手动核对"],
  ["上海市人社局 · 招聘公告","https://rsj.sh.gov.cn/tzpgg_17408/index.html","政府","事业单位公告，待人工核对"],
  ["复旦大学附属妇产科医院","https://www.fckyy.org.cn/","医院","红房子医院，需分别核对本部及青浦分院"],
  ["上海市第一妇婴保健院","https://www.51mch.com/","医院","妇产与生殖岗位，需手动查看"],
