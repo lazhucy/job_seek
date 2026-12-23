@@ -247,7 +247,7 @@ function status(rs) {
 }
 // The local map is a district overview, not a geocoded hospital map.
 function hospitalMapLink(h, label, campus) {
-  const keyword = campus ? h.n + " " + campus.label + " " + campus.address : h.n;
+  const keyword = campus ? h.n + " " + campus.label + " " + campus.address : h.addressSource && h.a ? h.n + " " + h.a : h.n;
   const url = "https://uri.amap.com/search?keyword=" + encodeURIComponent(keyword) + "&city=" + encodeURIComponent("上海") + "&view=map&callnative=0";
   return `<a class="link hospital-location" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(campus?.address || h.a || h.d)}" aria-label="${esc(label + "：" + keyword + "（高德地图，新窗口）")}">${ic("map-pin", 15)}${esc(label)}${ic("arrow-up-right", 13)}</a>`;
 }
@@ -666,7 +666,7 @@ function detail(id) {
  ${localResults.length ? '<h3 class="section">所在区公示</h3><small>以下为区级公示，尚未核对是否包含本机构。</small>' + localResults.map((r) => link(r.url, r.date + " · " + r.title)).join("") : ""}
  <h3 class="section">相关招考</h3><small>按所在区和全市公告关联，适用单位及岗位以各批次简章为准。</small>${exams.map(noticeCard).join("") || "<p>暂无相关记录。</p>"}
  <div class="section"><p>${h.check ? "存在旧名、等级或性质待核的情况。" : ""}等级和地址来自公开目录，请以医院及主管部门最新信息为准。</p>
- ${link(h.url, "机构来源")}　${h.url2 ? link(h.url2, "补充来源") : ""}</div>`,
+ ${link(h.url, "机构来源")}　${h.url2 ? link(h.url2, "补充来源") : ""}${h.addressSource ? "　" + link(h.addressSource, "地址来源") : ""}</div>`,
     "h:" + id,
   );
 }
