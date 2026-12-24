@@ -618,13 +618,32 @@ const taskBtn = (id, label = "加待办") =>
   button("taskFor", ic("plus", 15) + label, "btn", id);
 const recruitmentLink = (h, q) =>
   "https://www.bing.com/search?q=" + encodeURIComponent(h.n + " " + q);
+function noticeSource(url) {
+  let host;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return "查看公告来源";
+  }
+  const from = (domain) => host === domain || host.endsWith("." + domain);
+  if (from("med66.com")) return "医学教育网转载";
+  if (from("gaoxiaojob.com")) return "高校人才网转载";
+  if (from("fenbi.com")) return "粉笔转载";
+  if (from("bendibao.com")) return "本地宝转载";
+  if (from("kq36.com") || from("kq36.cn")) return "康强医疗人才网转载";
+  if (from("shqp.gov.cn") || from("ggzp.pudong.gov.cn"))
+    return "查看政府公告";
+  if (from("shpdh.org") || from("shchildren.com.cn"))
+    return "查看医院公告";
+  return "查看公告来源";
+}
 function noticeCard(r) {
-  const published = r.url.includes("med66") ? "转载" : "发布";
-  return `<article class="card"><div class="row"><div class="tags">${tag(r.area)}${tag(r.kind === "公示" ? "公示" : isActive(r) ? "报名中" : isLead(r) ? "待核实" : "历史" + r.kind, r.kind === "公示" ? "purple" : isActive(r) ? "green" : "blue")}</div><small>${r.date} ${published}</small></div>
+  const dateLabel = r.start && r.start === r.date ? "报名起始" : "记录日期";
+  return `<article class="card"><div class="row"><div class="tags">${tag(r.area)}${tag(r.kind === "公示" ? "公示" : isActive(r) ? "报名中" : isLead(r) ? "待核实" : "历史" + r.kind, r.kind === "公示" ? "purple" : isActive(r) ? "green" : "blue")}</div><small>${r.date} ${dateLabel}</small></div>
  <h3>${esc(r.title)}</h3>
  ${r.kind !== "公示" ? "<small>报名时间　" + (r.start || "起始待核") + " 至 " + (r.end || (r.kind === "待核实" && !r.source ? "额满即止" : r.desc.includes("至招满") ? "招满为止" : "截止待核")) + "</small>" : ""}
  ${r.desc ? "<p>" + esc(r.desc) + "</p>" : ""}
- <footer>${link(r.url, published === "转载" ? "医学教育网转载" : "查看官方原文")}${taskBtn(r.id, "跟进")}</footer></article>`;
+ <footer>${link(r.url, noticeSource(r.url))}${taskBtn(r.id, "跟进")}</footer></article>`;
 }
 function detail(id) {
   const h = byId(id),
