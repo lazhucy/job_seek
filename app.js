@@ -73,6 +73,11 @@ const privateKeys = ["tasks", "saved", "custom", "muted"];
 try {
   const old = JSON.parse(localStorage.getItem(key));
   for (const k of privateKeys) if (Array.isArray(old?.[k])) state[k] = old[k];
+  // 周浦医院的历史名称已合并，迁移原有关注；待办及自定义来源保持原样。
+  if (state.saved.includes("7e486bbb04")) {
+    state.saved = [...new Set(state.saved.map((id) => id === "7e486bbb04" ? "41f68f0520" : id))];
+    localStorage.setItem(key, JSON.stringify(Object.fromEntries(privateKeys.map((k) => [k, state[k]]))));
+  }
 } catch {}
 function save() {
   try {
