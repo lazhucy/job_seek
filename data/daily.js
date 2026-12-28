@@ -25,17 +25,17 @@ const daily = {
     },
     "https://astrazeneca.wd3.myworkdayjobs.com/Careers": {
       "added": 0,
-      "lastOK": "2026-12-22T16:53+08:00",
-      "ok": false
+      "lastOK": "2026-12-29T05:25+08:00",
+      "ok": true
     },
     "https://ferring.wd3.myworkdayjobs.com/Ferring": {
       "added": 0,
-      "lastOK": "2026-12-27T00:48+08:00",
-      "ok": false
+      "lastOK": "2026-12-29T05:25+08:00",
+      "ok": true
     },
     "https://fosunpharma.zhiye.com/social/jobs": {
       "added": 0,
-      "lastOK": "2026-12-28T01:18+08:00",
+      "lastOK": "2026-12-29T05:25+08:00",
       "ok": true
     },
     "https://iqvia.wd1.myworkdayjobs.com/IQVIA": {
@@ -45,12 +45,12 @@ const daily = {
     },
     "https://job.ceair.com/campus/campusJobList.html": {
       "added": 0,
-      "lastOK": "2026-12-28T01:18+08:00",
+      "lastOK": "2026-12-29T05:25+08:00",
       "ok": true
     },
     "https://job.ceair.com/society/societyJobList.html": {
       "added": 0,
-      "lastOK": "2026-12-28T01:18+08:00",
+      "lastOK": "2026-12-29T05:25+08:00",
       "ok": true
     },
     "https://join.shsmu.edu.cn/": {
@@ -60,13 +60,13 @@ const daily = {
     },
     "https://join.sjtu.edu.cn/": {
       "added": 0,
-      "lastOK": "2026-12-28T01:18+08:00",
+      "lastOK": "2026-12-29T05:25+08:00",
       "ok": true
     },
     "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers": {
       "added": 0,
-      "lastOK": "2026-12-27T00:48+08:00",
-      "ok": false
+      "lastOK": "2026-12-29T05:25+08:00",
+      "ok": true
     },
     "https://roche.wd3.myworkdayjobs.com/roche-ext": {
       "added": 0,
@@ -75,13 +75,13 @@ const daily = {
     },
     "https://rsc.shzq.edu.cn/547/list.htm": {
       "added": 0,
-      "lastOK": "2026-12-28T01:18+08:00",
+      "lastOK": "2026-12-29T05:25+08:00",
       "ok": true
     },
     "https://thermofisher.wd5.myworkdayjobs.com/ThermoFisherCareers": {
       "added": 0,
       "lastOK": "2026-12-28T01:18+08:00",
-      "ok": true
+      "ok": false
     },
     "https://tigermed.zhiye.com/social/jobs": {
       "added": 0,
@@ -90,31 +90,31 @@ const daily = {
     },
     "https://www.med66.com/weishengdanweizhaopin/shanghai/": {
       "added": 0,
-      "lastOK": "2026-12-28T01:18+08:00",
+      "lastOK": "2026-12-29T05:25+08:00",
       "ok": true
     },
     "https://www.shchildren.com.cn/channels/435.html": {
       "added": 0,
-      "lastOK": "2026-12-28T01:18+08:00",
+      "lastOK": "2026-12-29T05:25+08:00",
       "ok": true
     },
     "https://www.shqp.gov.cn/wsjkw/zpzl/index.html": {
       "added": 0,
-      "lastOK": "2026-12-28T01:18+08:00",
+      "lastOK": "2026-12-29T05:25+08:00",
       "ok": true
     }
   },
   "states": {
     "astrazeneca25": {
-      "checked": "2026-12-22",
+      "checked": "2026-12-29",
       "open": true
     },
     "astrazeneca39": {
-      "checked": "2026-12-22",
+      "checked": "2026-12-29",
       "open": true
     },
     "astrazeneca52": {
-      "checked": "2026-12-22",
+      "checked": "2026-12-29",
       "open": true
     },
     "autod94e7583739d14bc": {
@@ -142,5 +142,5 @@ const daily = {
       "open": true
     }
   },
-  "time": "2026-12-28T01:18+08:00"
+  "time": "2026-12-29T05:25+08:00"
 }
