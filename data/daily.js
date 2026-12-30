@@ -30,12 +30,12 @@ const daily = {
     },
     "https://ferring.wd3.myworkdayjobs.com/Ferring": {
       "added": 0,
-      "lastOK": "2026-12-29T05:25+08:00",
-      "ok": false
+      "lastOK": "2026-12-31T07:05+08:00",
+      "ok": true
     },
     "https://fosunpharma.zhiye.com/social/jobs": {
       "added": 0,
-      "lastOK": "2026-12-30T02:40+08:00",
+      "lastOK": "2026-12-31T07:05+08:00",
       "ok": true
     },
     "https://iqvia.wd1.myworkdayjobs.com/IQVIA": {
@@ -45,22 +45,22 @@ const daily = {
     },
     "https://job.ceair.com/campus/campusJobList.html": {
       "added": 0,
-      "lastOK": "2026-12-30T02:40+08:00",
+      "lastOK": "2026-12-31T07:05+08:00",
       "ok": true
     },
     "https://job.ceair.com/society/societyJobList.html": {
       "added": 0,
-      "lastOK": "2026-12-30T02:40+08:00",
+      "lastOK": "2026-12-31T07:05+08:00",
       "ok": true
     },
     "https://join.shsmu.edu.cn/": {
       "added": 0,
-      "lastOK": "2026-12-22T17:01+08:00",
-      "ok": false
+      "lastOK": "2026-12-31T07:05+08:00",
+      "ok": true
     },
     "https://join.sjtu.edu.cn/": {
       "added": 0,
-      "lastOK": "2026-12-30T02:40+08:00",
+      "lastOK": "2026-12-31T07:05+08:00",
       "ok": true
     },
     "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers": {
@@ -75,7 +75,7 @@ const daily = {
     },
     "https://rsc.shzq.edu.cn/547/list.htm": {
       "added": 0,
-      "lastOK": "2026-12-30T02:40+08:00",
+      "lastOK": "2026-12-31T07:05+08:00",
       "ok": true
     },
     "https://thermofisher.wd5.myworkdayjobs.com/ThermoFisherCareers": {
@@ -90,17 +90,17 @@ const daily = {
     },
     "https://www.med66.com/weishengdanweizhaopin/shanghai/": {
       "added": 0,
-      "lastOK": "2026-12-30T02:40+08:00",
+      "lastOK": "2026-12-31T07:05+08:00",
       "ok": true
     },
     "https://www.shchildren.com.cn/channels/435.html": {
       "added": 0,
-      "lastOK": "2026-12-30T02:40+08:00",
+      "lastOK": "2026-12-31T07:05+08:00",
       "ok": true
     },
     "https://www.shqp.gov.cn/wsjkw/zpzl/index.html": {
       "added": 0,
-      "lastOK": "2026-12-30T02:40+08:00",
+      "lastOK": "2026-12-31T07:05+08:00",
       "ok": true
     }
   },
@@ -142,5 +142,5 @@ const daily = {
       "open": true
     }
   },
-  "time": "2026-12-30T02:40+08:00"
+  "time": "2026-12-31T07:05+08:00"
 }
